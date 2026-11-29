@@ -61,6 +61,8 @@ class PilotTests(unittest.TestCase):
         self.assertEqual(self.post('/orders/'+self.order+'/rates',{'share_address':'yes'}).status_code,302)
         rate=self.query('SELECT id FROM marketplace_test_carrier_rates')[0][0]
         r=self.post('/orders/'+self.order+'/quote',{'rate':rate,'request_key':'ui-quote'});self.assertEqual(r.status_code,302,r.data)
+        page=self.client.get('/marketplace/pilot/orders/'+self.order)
+        self.assertIn(('value="'+rate+'" selected').encode(),page.data)
         return self.query('SELECT id FROM marketplace_checkout_quotes')[0][0]
     def paid(self):
         self.start();q=self.quote();r=self.post('/orders/'+self.order+'/pay',{'quote_id':q,'accept_total':'yes','test_card':'pm_card_visa'});self.assertEqual(r.status_code,302,r.data)
