@@ -55,6 +55,12 @@ def receipt(db,uid,order_id,now,policy=checkout.NeonrestPolicy):
     if attempt:result['payment_status']=attempt[0]
     if order['state']=='test_settled':result['refund']=refunds.get_summary(db,uid,order_id,now,policy)
     result['display_state']=result['refund']['state'] if result['refund'] else ('test_payment_failed' if result['payment_status']=='failed' else order['state'])
+    review=db.execute("""SELECT 1 FROM marketplace_payment_events e
+      JOIN marketplace_test_payment_dispatches d ON d.order_id=?
+        AND d.payment_ref=e.payment_ref AND d.platform_ref=e.platform_ref AND d.account_ref=e.account_ref
+      WHERE e.outcome='needs_review' LIMIT 1""",(order_id,)).fetchone()
+    result['payment_review']=bool(review) and order['state']!='test_settled'
+    if result['payment_review']:result['display_state']='payment_needs_review'
     result['refund_remaining']={}
     if result['refund']:
         reserved=db.execute("""SELECT COALESCE(SUM(r.item_cents),0),COALESCE(SUM(r.shipping_cents),0),COALESCE(SUM(r.tax_cents),0)

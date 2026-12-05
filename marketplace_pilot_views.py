@@ -282,6 +282,7 @@ def register(app,database_factory,services_factory,authorize,allowed_users,envir
         quotes.accept_quote(ctx.db,g.pilot_uid,quote_id,location,ctx.now(),ctx.policy)
         flow.prepare_payment(ctx.db,g.pilot_uid,quote_id,location,request.form.get('test_card','pm_card_visa'),ctx.now(),ctx.policy)
         flow.dispatch_payment(ctx.db,g.pilot_uid,order_id,ctx.stripe,location,ctx.now(),ctx.policy,clock=ctx.now)
+        ctx.refresh_order(g.pilot_uid,order_id)
         flash('Test payment submitted. Only verified provider confirmation can settle this order.','success')
         return redirect(url_for('marketplace_pilot.order',order_id=order_id))
 
@@ -291,6 +292,7 @@ def register(app,database_factory,services_factory,authorize,allowed_users,envir
         # Durable original terms and provider idempotency are mandatory. No new
         # order, quote, amount or card is accepted from this retry form.
         flow.dispatch_payment(ctx.db,g.pilot_uid,order_id,ctx.stripe,ctx.location(),ctx.now(),ctx.policy,clock=ctx.now)
+        ctx.refresh_order(g.pilot_uid,order_id)
         return redirect(url_for('marketplace_pilot.order',order_id=order_id))
 
     @bp.post('/orders/<order_id>/refunds/<request_id>/retry')

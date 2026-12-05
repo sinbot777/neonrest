@@ -72,6 +72,47 @@ class PilotTests(unittest.TestCase):
         raw,sig=signed_event(payment='pi_flow1',now=self.clock);payments.receive_stripe(db,adapter,raw,sig,self.clock,Policy);db.close()
         r=self.post('/orders/'+self.order+'/refresh');self.assertEqual(r.status_code,302,r.data)
         self.assertEqual(self.query('SELECT COUNT(*) FROM marketplace_test_settlements')[0][0],1)
+    def early_event(self,value):
+        if value.get('object')!='payment_intent':return
+        active_db=self.http.db
+        db=self.connect()
+        ctx=self.services(db)
+        adapter=payments.StripeTestWebhookAdapter('acct_platform',[SECRET],ctx.stripe.fetch_payment)
+        raw,sig=signed_event(payment=value['id'],now=self.clock)
+        payments.receive_stripe(db,adapter,raw,sig,self.clock,Policy)
+        db.close()
+        self.http.db=active_db
+
+    def test_early_signed_event_settles_before_buyer_returns(self):
+        self.start();q=self.quote();self.http.hook=self.early_event
+        result=self.post('/orders/'+self.order+'/pay',{'quote_id':q,'accept_total':'yes'})
+        self.assertEqual(result.status_code,302)
+        self.assertEqual(self.query('SELECT COUNT(*) FROM marketplace_test_settlements')[0][0],1)
+        self.assertEqual(self.http.created,1)
+
+    def test_lost_response_retry_recovers_early_event_once(self):
+        self.start();q=self.quote();self.http.hook=self.early_event;self.http.timeout=True
+        result=self.post('/orders/'+self.order+'/pay',{'quote_id':q,'accept_total':'yes'})
+        self.assertEqual(result.status_code,503)
+        result=self.post('/orders/'+self.order+'/retry-payment')
+        self.assertEqual(result.status_code,302)
+        self.assertEqual(self.query('SELECT COUNT(*) FROM marketplace_test_settlements')[0][0],1)
+        self.assertEqual(self.http.created,1)
+
+    def test_expired_paid_confirmation_is_visible_as_review(self):
+        self.start();q=self.quote()
+        self.post('/orders/'+self.order+'/pay',{'quote_id':q,'accept_total':'yes'})
+        self.clock=2000
+        db=self.connect();ctx=self.services(db)
+        adapter=payments.StripeTestWebhookAdapter('acct_platform',[SECRET],ctx.stripe.fetch_payment)
+        raw,sig=signed_event(payment='pi_flow1',now=self.clock)
+        payments.receive_stripe(db,adapter,raw,sig,self.clock,Policy);db.close()
+        self.post('/orders/'+self.order+'/refresh')
+        page=self.client.get('/marketplace/pilot/orders/'+self.order)
+        self.assertIn(b'payment needs review',page.data)
+        self.assertIn(b'Contact support with this order number',page.data)
+        self.assertEqual(self.query('SELECT COUNT(*) FROM marketplace_test_settlements')[0][0],0)
+
     def test_complete_request_flow_receipts_tracking_and_refund(self):
         self.assertEqual(self.client.get('/marketplace/pilot/').status_code,200)
         self.paid();url='/orders/'+self.order
