@@ -113,6 +113,31 @@ class PilotTests(unittest.TestCase):
         self.assertIn(b'Contact support with this order number',page.data)
         self.assertEqual(self.query('SELECT COUNT(*) FROM marketplace_test_settlements')[0][0],0)
 
+    def test_expired_review_refund_retries_after_lost_response(self):
+        from marketplace_payment_review import refund_expired_payment
+        self.start();q=self.quote()
+        self.post('/orders/'+self.order+'/pay',{'quote_id':q,'accept_total':'yes'})
+        self.clock=2000
+        db=self.connect();ctx=self.services(db)
+        adapter=payments.StripeTestWebhookAdapter('acct_platform',[SECRET],ctx.stripe.fetch_payment)
+        raw,sig=signed_event(payment='pi_flow1',now=self.clock)
+        payments.receive_stripe(db,adapter,raw,sig,self.clock,Policy)
+        with self.assertRaises(ValueError):
+            refund_expired_payment(db,2,self.order,ctx.stripe,self.clock,Policy)
+        self.http.timeout=True
+        with self.assertRaises(TimeoutError):
+            refund_expired_payment(db,1,self.order,ctx.stripe,self.clock,Policy)
+        refund_expired_payment(db,1,self.order,ctx.stripe,self.clock,Policy)
+        refund_expired_payment(db,1,self.order,ctx.stripe,self.clock,Policy)
+        self.assertEqual(self.http.refunded,1)
+        self.assertEqual(db.execute('SELECT COUNT(*) FROM marketplace_test_settlements').fetchone()[0],0)
+        self.assertEqual(db.execute('PRAGMA foreign_key_check').fetchall(),[])
+        db.close()
+        page=self.client.get('/marketplace/pilot/orders/'+self.order)
+        self.assertIn(b'test refunded after review',page.data)
+        self.assertIn(b'fully refunded after review',page.data)
+        self.assertNotIn(b'payment needs review',page.data)
+
     def test_complete_request_flow_receipts_tracking_and_refund(self):
         self.assertEqual(self.client.get('/marketplace/pilot/').status_code,200)
         self.paid();url='/orders/'+self.order

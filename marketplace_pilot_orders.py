@@ -35,7 +35,11 @@ BEGIN SELECT RAISE(ABORT,'shipment record is retained'); END;
 
 def initialize(db):
     if db.in_transaction:raise OrderError('dedicated connection required')
-    db.executescript('BEGIN IMMEDIATE;\n'+SCHEMA+'\nCOMMIT;')
+    if __package__:
+        from .marketplace_payment_review import SCHEMA as REVIEW_SCHEMA
+    else:
+        from marketplace_payment_review import SCHEMA as REVIEW_SCHEMA
+    db.executescript('BEGIN IMMEDIATE;\n'+SCHEMA+REVIEW_SCHEMA+'\nCOMMIT;')
 
 
 def receipt(db,uid,order_id,now,policy=checkout.NeonrestPolicy):
@@ -61,6 +65,11 @@ def receipt(db,uid,order_id,now,policy=checkout.NeonrestPolicy):
       WHERE e.outcome='needs_review' LIMIT 1""",(order_id,)).fetchone()
     result['payment_review']=bool(review) and order['state']!='test_settled'
     if result['payment_review']:result['display_state']='payment_needs_review'
+    resolved=db.execute('SELECT total_cents FROM marketplace_review_refunds WHERE order_id=? AND completed_at IS NOT NULL',(order_id,)).fetchone()
+    result['review_refunded_cents']=resolved[0] if resolved else None
+    if resolved:
+        result['payment_review']=False
+        result['display_state']='test_refunded_after_review'
     result['refund_remaining']={}
     if result['refund']:
         reserved=db.execute("""SELECT COALESCE(SUM(r.item_cents),0),COALESCE(SUM(r.shipping_cents),0),COALESCE(SUM(r.tax_cents),0)
