@@ -84,3 +84,30 @@ Validation:
 Read-only provider inspection confirms the existing Stripe test account has charges/payouts enabled but lacks canonical Neonrest owner/onboarding metadata. An arbitrary account ID or newly invented metadata must not establish merchant authority. A private Shippo test configuration exists, but the QA shop remains disconnected; no other shop's token was copied. Genuine bound purchase/refund remains blocked on trusted seller onboarding, the shop's explicitly verified test connection, actual origin/measured packing, an explicit tax/responsibility model, same-store provider endpoint provisioning and scheduled recovery. Live commerce remains disabled.
 
 Operational evidence is retained privately on the host; no database, credential, customer payload, signing secret or private configuration is part of this PR.
+
+
+## December 20 follow-up: main reconciliation and pilot controls
+
+The PR branch now incorporates main 32d165b, preserving the 24-hour/IP-bound
+confirmation policy and Services peach/cascade checks. This is branch
+reconciliation; the restricted runtime remains a separate scoped deployment.
+
+Both purchase rehearsal and seller shipping use peach-on-charcoal action buttons,
+peach fill on hover, gold keyboard focus, 44 px minimum text/numeric/select
+controls, navigation and expandable receipt controls. Native checkbox inputs
+retain their size inside at least 44 px labels. Forced-colors uses system colors.
+
+`tests/verify_marketplace_style_browser.py` renders the real base template and
+shared stylesheets with isolated Flask/SQLite/provider fixtures. It checks catalog,
+quote/payment, seller queue, receipt, audited fictional destination, refunded buyer
+and seller, empty queue, timeout/retry, shipping list/settings and error views at
+1280 and 390 px. It checks overflow, actual colors, hover, keyboard focus and
+control heights. The GitHub UI workflow includes this test and relevant pilot
+paths. Fixture checks do not certify live deployment, real devices or screen readers.
+
+The actual Sandbox owner browser recorded fictional tracking and completed the
+latest 798-cent full test refund on December 20. Its receipt showed test refunded,
+798 cents refunded and no unreserved balance. Independent buyer-session refund
+visibility remains pending. Styling deployment/live review, actual-device/assistive
+technology acceptance, actual merchant origin/measured packing and tax decisions,
+and final release review remain open. Live purchasing is not activated.

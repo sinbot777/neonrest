@@ -1,14 +1,14 @@
 """Shipping-only error pages retain their own navigation and escape failures."""
 from pathlib import Path
 import unittest
-from jinja2 import Environment, DictLoader
+from jinja2 import Environment, DictLoader, ChoiceLoader, FileSystemLoader
 class ShippingErrorPresentation(unittest.TestCase):
     def render_error(self, shipping=True, error="package changed; reload"):
         root=Path(__file__).resolve().parents[1]
-        env=Environment(loader=DictLoader({
+        env=Environment(loader=ChoiceLoader([DictLoader({
             "base.html":"{% block content %}{% endblock %}",
             "pilot":(root/"templates/marketplace_pilot.html").read_text()
-        }),autoescape=True)
+        }),FileSystemLoader(root/"templates")]),autoescape=True)
         env.globals.update(community_token=lambda:"fixture",url_for=lambda endpoint,**kwargs:"/"+endpoint)
         return env.get_template("pilot").render(view="error",error=error,shipping_settings_only=shipping)
     def test_shipping_error_stays_in_settings(self):
