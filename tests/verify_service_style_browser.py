@@ -92,4 +92,6 @@ class BrowserStyles(unittest.TestCase):
             page.keyboard.press("Shift+Tab")
             page.keyboard.press("Tab")
             self.assertTrue(control.evaluate("e => e === document.activeElement && e.matches(':focus-visible')"))
-            self.assertEqual(control.evaluate("e => getComputedStyle(e).outline"), "rgb(252, 211, 77) solid 3px")
+            expect(control).to_have_css("outline-color", "rgb(252, 211, 77)")
+            expect(control).to_have_css("outline-style", "solid")
+            expect(control).to_have_css("outline-width", "3px")

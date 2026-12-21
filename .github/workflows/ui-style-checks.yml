@@ -4,6 +4,10 @@ on:
   pull_request:
     paths:
       - 'templates/service_accounts.html'
+      - 'templates/marketplace_pilot.html'
+      - 'templates/marketplace_seller_shipping.html'
+      - 'marketplace_*.py'
+      - 'tests/verify_marketplace*.py'
       - 'templates/base.html'
       - 'templates/partials/**'
       - 'tests/verify_service_style_browser.py'
@@ -15,6 +19,10 @@ on:
     branches: [main]
     paths:
       - 'templates/service_accounts.html'
+      - 'templates/marketplace_pilot.html'
+      - 'templates/marketplace_seller_shipping.html'
+      - 'marketplace_*.py'
+      - 'tests/verify_marketplace*.py'
       - 'templates/base.html'
       - 'templates/partials/**'
       - 'tests/verify_service_style_browser.py'
@@ -44,3 +52,18 @@ jobs:
         run: python -m unittest discover -s tests -p verify_service_style_cascade.py
       - name: Verify management, navigation and composer controls at desktop and phone widths
         run: CHROME_BIN="$(command -v google-chrome)" python -m unittest discover -s tests -p verify_service_style_browser.py
+
+  marketplace-style-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+      - name: Install isolated pilot rendering dependencies
+        run: python -m pip install Flask==3.1.2 cryptography==46.0.3 requests==2.32.5 -r requirements-ui-checks.txt
+      - name: Check pilot and shipping views with the full shared styles at desktop and phone widths
+        run: CHROME_BIN="$(command -v google-chrome)" python -m unittest discover -s tests -p verify_marketplace_style_browser.py

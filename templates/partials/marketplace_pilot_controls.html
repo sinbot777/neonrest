@@ -1,0 +1,14 @@
+<style>
+#theme-root .pilot-shell button:hover,#theme-root .ship-shell button:hover{background:#fcb5a3;color:#1c1c1c}
+#theme-root .pilot-shell input:not([type=hidden]):not([type=checkbox]),#theme-root .pilot-shell select,
+#theme-root .ship-shell input:not([type=hidden]):not([type=checkbox]),#theme-root .ship-shell select{min-height:44px}
+#theme-root .pilot-shell nav a,#theme-root .ship-shell nav a{display:inline-flex;align-items:center;min-height:44px;text-decoration:underline;text-underline-offset:3px}
+#theme-root .pilot-shell summary,#theme-root .pilot-shell .pilot-check,#theme-root .ship-shell .ship-check,#theme-root .ship-shell summary{min-height:44px}
+#theme-root .pilot-shell button:focus-visible,#theme-root .pilot-shell input:focus-visible,#theme-root .pilot-shell select:focus-visible,#theme-root .pilot-shell a:focus-visible,#theme-root .pilot-shell summary:focus-visible,
+#theme-root .ship-shell button:focus-visible,#theme-root .ship-shell input:focus-visible,#theme-root .ship-shell select:focus-visible,#theme-root .ship-shell a:focus-visible,#theme-root .ship-shell summary:focus-visible{outline:3px solid #fcd34d;outline-offset:3px}
+@media(forced-colors:active){
+ #theme-root .pilot-shell button,#theme-root .ship-shell button{background:ButtonFace;color:ButtonText;border-color:ButtonText}
+ #theme-root .pilot-shell button:hover,#theme-root .ship-shell button:hover{background:Highlight;color:HighlightText}
+ #theme-root .pilot-shell :focus-visible,#theme-root .ship-shell :focus-visible{outline-color:Highlight}
+}
+</style>
